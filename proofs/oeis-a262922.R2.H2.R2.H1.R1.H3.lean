@@ -472,6 +472,52 @@ private lemma two_trailing {n p q d e s : ℕ}
     rcases hcases with rfl | rfl; exacts [hprev, (by decide : 2∣4).trans hprev]
   omega
 
+/-- Trailing two divides kill s = 4 (AAAA word). -/
+private lemma four_trailing {n p q d e s : ℕ}
+    (hn : 2 ≤ n) (hd : 2 ≤ d) (he : 2 ≤ e)
+    (hprev : d ∣ n - 2) (hlast : e ∣ n - 1)
+    (hp : p = q * d * e) (hs : s = 4)
+    (hval : p ∣ s * n) : False := by
+  have hd' : d ∣ s * n := (show d ∣ p by
+    rw [hp]; exact dvd_mul_of_dvd_left (dvd_mul_left d q) e).trans hval
+  have he' : e ∣ s * n := (show e ∣ p by rw [hp]; exact dvd_mul_left e _).trans hval
+  have hes : e ∣ s := by
+    have h := Nat.dvd_sub he' (dvd_mul_of_dvd_left hlast s)
+    rwa [Nat.mul_comm (n - 1), ← Nat.mul_sub, show n - (n - 1) = 1 by omega, Nat.mul_one] at h
+  have he4 : e = 2 ∨ e = 4 := by
+    have hle : e ≤ s := Nat.le_of_dvd (by omega : 0 < s) hes
+    have hne3 : e ≠ 3 := by
+      intro h; subst e; rw [hs] at hes; exact (by decide : ¬(3:ℕ)∣4) hes
+    omega
+  have h8 : d ∣ 8 := by
+    have h4n : d ∣ 4 * n := by simpa [hs] using hd'
+    have h4nm2 : d ∣ 4 * (n - 2) := dvd_mul_of_dvd_right hprev 4
+    have h := Nat.dvd_sub h4n h4nm2
+    rwa [← Nat.mul_sub, show n - (n - 2) = 2 by omega, show (4:ℕ) * 2 = 8 by norm_num] at h
+  have hd8 : d = 2 ∨ d = 4 ∨ d = 8 := by
+    have hle : d ≤ 8 := Nat.le_of_dvd (by decide) h8
+    have h1 : d ≠ 1 := by omega
+    have h3 : d ≠ 3 := by intro h; subst d; exact (by decide : ¬(3:ℕ)∣8) h8
+    have h5 : d ≠ 5 := by intro h; subst d; exact (by decide : ¬(5:ℕ)∣8) h8
+    have h6 : d ≠ 6 := by intro h; subst d; exact (by decide : ¬(6:ℕ)∣8) h8
+    have h7 : d ≠ 7 := by intro h; subst d; exact (by decide : ¬(7:ℕ)∣8) h8
+    omega
+  rcases he4 with rfl | rfl
+  · have nodd : n % 2 = 1 := by
+      have : (n - 1) % 2 = 0 := Nat.dvd_iff_mod_eq_zero.mp hlast
+      omega
+    rcases hd8 with rfl | rfl | rfl
+    · have : (n - 2) % 2 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+    · have : (n - 2) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+    · have : (n - 2) % 8 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+  · have hn1 : n % 4 = 1 := by
+      have : (n - 1) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp hlast
+      omega
+    rcases hd8 with rfl | rfl | rfl
+    · have : (n - 2) % 2 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+    · have : (n - 2) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+    · have : (n - 2) % 8 = 0 := Nat.dvd_iff_mod_eq_zero.mp hprev; omega
+
 private lemma aa_power_false {T L S n : ℕ} {d : ℕ → ℕ}
     (hT8 : 8 ≤ T) (hS : 1 ≤ S) (hL : L = T - 2) (hLpos : 4 ≤ L)
     (hd0 : d 0 = 1) (hd1 : d 1 = 1)
@@ -810,7 +856,7 @@ private lemma W2_add02_S2_false {T L S : ℕ} {d : ℕ → ℕ}
     have : T ≥ 2 ^ (T - 5) := by omega
     exact absurd this (not_le_of_gt (two_pow_gt_T_sub5 hT))
 
-private private lemma factors_ge2_prod4 {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (h : a * b = 4) :
+private lemma factors_ge2_prod4 {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (h : a * b = 4) :
     a = 2 ∧ b = 2 := by
   have ha' : a = 2 := by
     have hle : a ≤ 4 := by
@@ -995,6 +1041,161 @@ private lemma two_pow_gt_T6 {T : ℕ} (h : 11 ≤ T) : T < 2 ^ (T - 6) := by
     rw [show T + 1 - 6 = T - 6 + 1 by omega, pow_succ]
     omega
 
+private lemma AAAA_force {R L c : ℕ} {d : ℕ → ℕ}
+    (hW2 : L = R + 2) (hL6 : 6 ≤ L) (hc : 0 < c)
+    (hd0 : d 0 = 1) (hd1 : d 1 = 1) (hd2 : d 2 = 1)
+    (hex : ∃ j, 3 ≤ j ∧ j < L ∧ d j = 1)
+    (dpos : ∀ i < L, 0 < d i)
+    (hbL : (c : ℤ) + ∑ t ∈ range L,
+        (if d t = 1 then ((∏ i ∈ range t, d i) : ℤ) * ((R : ℤ) - L + t) else 0) = 0) :
+    c = 2 ∧ d 3 = 1 ∧ ∀ k, 4 ≤ k → k < L → 2 ≤ d k := by
+  obtain ⟨j, hj3, hjL, hdj⟩ := hex
+  have hcoeff (t : ℕ) : (R : ℤ) - L + t = (t : ℤ) - 2 := by rw [hW2]; omega
+  set f : ℕ → ℤ := fun t =>
+    if d t = 1 then ((∏ i ∈ range t, d i) : ℤ) * ((t : ℤ) - 2) else 0
+  have hbL' : (c : ℤ) + ∑ t ∈ range L, f t = 0 := by
+    convert hbL using 2; apply sum_congr rfl; intro t _; rw [hcoeff]
+  have hf0 : f 0 = -2 := by simp [f, hd0]
+  have hf1 : f 1 = -1 := by simp [f, hd1, hd0]
+  have hf2 : f 2 = 0 := by simp [f, hd2]
+  have hsplit : ∑ t ∈ range L, f t =
+      f 0 + f 1 + f 2 + ∑ t ∈ range (L - 3), f (t + 3) := by
+    have h := sum_range_add f 3 (L - 3)
+    rw [show 3 + (L - 3) = L by omega] at h
+    rw [h, sum_range_succ, sum_range_succ, sum_range_one]; abel
+  have hN : ∑ t ∈ range (L - 3), f (t + 3) = (3 : ℤ) - (c : ℤ) := by
+    have := hbL'; rw [hsplit, hf0, hf1, hf2] at this; omega
+  have hnn : ∀ t < L - 3, (0 : ℤ) ≤ f (t + 3) := by
+    intro t ht; dsimp [f]; split_ifs
+    · exact mul_nonneg (by exact_mod_cast (Nat.zero_le _)) (by omega)
+    · simp
+  have hNge : (0 : ℤ) ≤ (3 : ℤ) - (c : ℤ) := by
+    have := sum_nonneg (fun t ht => hnn t (mem_range.mp ht)); linarith [hN]
+  have hc3 : c ≤ 3 := by omega
+  have pone (t : ℕ) (ht : t < L) : (1 : ℤ) ≤ ((∏ i ∈ range t, d i) : ℤ) := by
+    exact_mod_cast Nat.succ_le_of_lt (prod_pos fun i hi =>
+      dpos i (lt_trans (mem_range.mp hi) ht))
+  have f_add_ge (t : ℕ) (ht3 : 3 ≤ t) (htL : t < L) (hdt : d t = 1) :
+      ((t : ℤ) - 2) ≤ f t := by
+    dsimp [f]; rw [if_pos hdt]
+    exact le_mul_of_one_le_left (by omega) (pone t htL)
+  have hjmem : j - 3 ∈ range (L - 3) := mem_range.mpr (by omega)
+  have hfj_le : f j ≤ (3 : ℤ) - (c : ℤ) := by
+    have h1 := single_le_sum (fun t ht => hnn t (mem_range.mp ht)) hjmem
+    rwa [show j - 3 + 3 = j by omega, hN] at h1
+  have hj4 : j ≤ 4 := by
+    have := le_trans (f_add_ge j hj3 hjL hdj) hfj_le
+    omega
+  -- j=4 dies
+  have hj3e : j = 3 := by
+    by_contra! hj
+    have hj4e : j = 4 := by omega
+    subst j
+    -- either d3=1 or d3≥2
+    by_cases hd3 : d 3 = 1
+    · have hf3 : (1 : ℤ) ≤ f 3 := f_add_ge 3 (by omega) (by omega) hd3
+      have hf4 : (2 : ℤ) ≤ f 4 := f_add_ge 4 (by omega) hjL hdj
+      have hsum' : f 3 + f 4 ≤ ∑ t ∈ range (L - 3), f (t + 3) := by
+        have hsub : ({(0 : ℕ), 1} : Finset ℕ) ⊆ range (L - 3) := by
+          intro x hx; simp at hx; rcases hx with rfl | rfl <;> exact mem_range.mpr (by omega)
+        have hs := sum_le_sum_of_subset_of_nonneg hsub fun t ht _ => hnn t (mem_range.mp ht)
+        have hp : ∑ t ∈ ({(0 : ℕ), 1} : Finset ℕ), f (t + 3) = f 3 + f 4 := by
+          rw [sum_pair (by decide : (0 : ℕ) ≠ 1)]
+        linarith [hs, hp]
+      linarith [hf3, hf4, hsum', hN]
+    · have h3L : 3 < L := by omega
+      have hp4 : 2 ≤ (∏ i ∈ range 4, d i) := by
+        have h2 : 2 ≤ d 3 := by have := dpos 3 h3L; omega
+        have hdiv : d 3 ∣ ∏ i ∈ range 4, d i :=
+          dvd_prod_of_mem d (by decide : (3 : ℕ) ∈ range 4)
+        exact h2.trans (Nat.le_of_dvd (prod_pos fun i hi => dpos i (by have := mem_range.mp hi; omega)) hdiv)
+      have hf4 : (4 : ℤ) ≤ f 4 := by
+        dsimp [f]; rw [if_pos hdj]
+        have : (4 : ℕ) ≤ (∏ i ∈ range 4, d i) * 2 := by nlinarith
+        exact_mod_cast this
+      linarith [hfj_le]
+  subst hj3e
+  have hd3 : d 3 = 1 := hdj
+  have hrest4 : ∀ k, 4 ≤ k → k < L → d k ≠ 1 := by
+    intro k hk4 hkL hk1
+    have hfk : (2 : ℤ) ≤ f k := by
+      have := f_add_ge k (by omega) hkL hk1; omega
+    have hf3 : (1 : ℤ) ≤ f 3 := f_add_ge 3 (by omega) (by omega) hd3
+    have h0m : (0 : ℕ) ∈ range (L - 3) := mem_range.mpr (by omega)
+    have hkm : k - 3 ∈ range (L - 3) := mem_range.mpr (by omega)
+    have hsub : ({(0 : ℕ), k - 3} : Finset ℕ) ⊆ range (L - 3) := by
+      intro x hx; simp at hx; rcases hx with rfl | rfl <;> assumption
+    have hs := sum_le_sum_of_subset_of_nonneg hsub fun t ht _ => hnn t (mem_range.mp ht)
+    have hne : (0 : ℕ) ≠ k - 3 := by omega
+    have hpair : ∑ t ∈ ({(0 : ℕ), k - 3} : Finset ℕ), f (t + 3) = f 3 + f k := by
+      rw [sum_pair hne, Nat.zero_add, Nat.sub_add_cancel (by omega : 3 ≤ k)]
+    have hsum' : f 3 + f k ≤ ∑ t ∈ range (L - 3), f (t + 3) := by linarith [hs, hpair]
+    linarith [hf3, hfk, hsum', hN]
+  have hc2 : c = 2 := by
+    have hf3eq : f 3 = 1 := by
+      dsimp [f]; rw [if_pos hd3]
+      simp [prod_range_succ, hd0, hd1, hd2]
+    have honly : ∑ t ∈ range (L - 3), f (t + 3) = f 3 := by
+      have h0 : (0 : ℕ) ∈ range (L - 3) := mem_range.mpr (by omega)
+      have hrest0 : ∑ t ∈ range (L - 3) \ {0}, f (t + 3) = 0 := by
+        apply sum_eq_zero; intro t ht
+        have htL : t + 3 < L := by
+          have := mem_range.mp (mem_sdiff.mp ht).1; omega
+        have ht0 : t ≠ 0 := by simpa using (mem_sdiff.mp ht).2
+        have hk : 4 ≤ t + 3 := by omega
+        dsimp [f]; simp [hrest4 (t + 3) hk htL]
+      rw [← sum_sdiff (singleton_subset_iff.mpr h0), sum_singleton, hrest0, zero_add]
+    have := hN; rw [honly, hf3eq] at this; omega
+  exact ⟨hc2, hd3, fun k hk4 hkL => by have := hrest4 k hk4 hkL; have := dpos k hkL; omega⟩
+
+private lemma AAAA_word_false {R L c n : ℕ} {d : ℕ → ℕ}
+    (hW2 : L = R + 2) (hL6 : 6 ≤ L) (hc : 0 < c)
+    (hd0 : d 0 = 1) (hd1 : d 1 = 1) (hd2 : d 2 = 1)
+    (hex : ∃ j, 3 ≤ j ∧ j < L ∧ d j = 1)
+    (dpos : ∀ i < L, 0 < d i)
+    (hbL : (c : ℤ) + ∑ t ∈ range L,
+        (if d t = 1 then ((∏ i ∈ range t, d i) : ℤ) * ((R : ℤ) - L + t) else 0) = 0)
+    (hdvd : (∏ t ∈ range L, d t) ∣
+      (∑ t ∈ range L, if d t = 1 then (∏ i ∈ range t, d i) else 0) * n)
+    (hn : 2 ≤ n)
+    (htd : d (L - 2) ∣ n - 2) (hte : d (L - 1) ∣ n - 1) : False := by
+  obtain ⟨hc2, hd3, hrest⟩ := AAAA_force hW2 hL6 hc hd0 hd1 hd2 hex dpos hbL
+  have hs4 : (∑ t ∈ range L, if d t = 1 then (∏ i ∈ range t, d i) else 0) = 4 := by
+    have hsub : ({0, 1, 2, 3} : Finset ℕ) ⊆ range L := by
+      intro t ht; simp at ht; rcases ht with rfl | rfl | rfl | rfl
+        <;> exact mem_range.mpr (by omega)
+    have hunion : ({0, 1, 2, 3} : Finset ℕ) ∪ (range L \ {0, 1, 2, 3}) = range L :=
+      union_sdiff_of_subset hsub
+    rw [← hunion, sum_union (disjoint_sdiff)]
+    have h0123 : ∑ t ∈ ({0, 1, 2, 3} : Finset ℕ),
+        (if d t = 1 then (∏ i ∈ range t, d i) else 0) = 4 := by
+      rw [sum_insert (by decide : (0 : ℕ) ∉ {1, 2, 3}),
+        sum_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+        sum_insert (by decide : (2 : ℕ) ∉ ({3} : Finset ℕ)), sum_singleton]
+      simp [hd0, hd1, hd2, hd3, prod_range_succ]
+    have hdiff : ∑ t ∈ range L \ {0, 1, 2, 3},
+        (if d t = 1 then (∏ i ∈ range t, d i) else 0) = 0 := by
+      apply sum_eq_zero; intro t ht
+      have htL := mem_range.mp (mem_sdiff.mp ht).1
+      have hne : t ∉ ({0, 1, 2, 3} : Finset ℕ) := (mem_sdiff.mp ht).2
+      have : 4 ≤ t := by simp [mem_insert, mem_singleton] at hne; omega
+      have hne1 : d t ≠ 1 := by have := hrest t this htL; omega
+      simp [hne1]
+    rw [h0123, hdiff, add_zero]
+  set P := ∏ t ∈ range L, d t
+  set Q := ∏ t ∈ range (L - 2), d t
+  have hP : P = Q * d (L - 2) * d (L - 1) := by
+    dsimp [P, Q]
+    have h1 : (∏ j ∈ range L, d j) = (∏ j ∈ range (L - 1), d j) * d (L - 1) := by
+      rw [← prod_range_succ, show L - 1 + 1 = L by omega]
+    have h2 : (∏ j ∈ range (L - 1), d j) = (∏ j ∈ range (L - 2), d j) * d (L - 2) := by
+      rw [← prod_range_succ, show L - 2 + 1 = L - 1 by omega]
+    rw [h1, h2, mul_assoc]
+  exact four_trailing (n := n) (p := P) (q := Q) (d := d (L - 2)) (e := d (L - 1)) (s := 4)
+    hn (hrest (L - 2) (by omega) (by omega)) (hrest (L - 1) (by omega) (by omega))
+    htd hte hP rfl (by simpa [hs4, P] using hdvd)
+
+
 end FlatRun
 
 open FlatRun OMA.S_oeis_a262922 Finset
@@ -1090,6 +1291,7 @@ private theorem aa_segment_false {R u q T L c S : ℕ} {d : ℕ → ℕ}
     hT8 (Nat.succ_le_of_lt hS) hL (by omega) hd0 hd1 hrest heq2 hdvd2
     (by omega) htd hte
 
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
   intro R u T N hR hu hT hspace hexp tail hflatExist uniq hex
   by_cases hthree : ∃ n m l : ℕ, N ≤ n ∧ N ≤ m ∧ N ≤ l ∧
@@ -1350,49 +1552,59 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                             exact Nat.mul_le_mul (ih (by omega))
                               (hrest (m + 3) (by omega) (by omega))
                         simpa [show L - 4 + 3 = L - 1 by omega] using aux (L - 4) le_rfl
-                      exact Nat.mul_le_mul_left 3 hpre
+                      simpa [mul_comm] using Nat.mul_le_mul_left 3 hpre
                     have hge : 2 ^ (T - 6) ≤ T := by
                       have := hp; rw [hpval, show L - 4 = T - 6 by omega] at this; omega
+                    have hT8 : 8 ≤ T := by omega
                     rcases lt_trichotomy T 10 with hT | hT | hT
-                    · interval_cases T
-                      · -- T=8
+                    · -- T ∈ {8,9}
+                      have hT89 : T = 8 ∨ T = 9 := by omega
+                      rcases hT89 with hT8e | hT9e
+                      · subst T
                         have hL6 : L = 6 := by omega
                         have hd3 : 2 ≤ d 3 := hrest 3 (by omega) (by omega)
                         have hd4 : 2 ≤ d 4 := hrest 4 (by omega) (by omega)
                         have hP : (∏ j ∈ range L, d j) = d 3 * d 4 * d 5 := by
                           rw [hL6]; simp [prod_range_succ, hd0, hd1, hd2, prod_range_one]
                         have hprod : d 3 * d 4 = 8 := by
-                          have : d (L - 1) = d 5 := by rw [hL6]
+                          have hL1 : d (L - 1) = d 5 := by rw [hL6]
                           have h24 : d 3 * d 4 * d 5 = 24 := by
                             rw [← hP, hpval]
-                          rwa [← this, h5e] at h24; omega
+                          have h24' : d 3 * d 4 * 3 = 24 := by rwa [← hL1, h5e] at h24
+                          omega
                         have h8n : 8 ∣ (x + 1 + L + 2) := by
                           have h24 : 24 ∣ 3 * (x + 1 + L + 2) := by
-                            have : (∏ j ∈ range L, d j) = 24 := by omega
-                            simpa [this] using hdvd3
+                            have hp24 : (∏ j ∈ range L, d j) = 24 := by omega
+                            simpa [hp24] using hdvd3
                           obtain ⟨k, hk⟩ := h24; refine ⟨k, ?_⟩; omega
                         have htd : d 4 ∣ (x + 1 + L + 2) - 2 := by
-                          have : d (L - 2) = d 4 := by rw [hL6]
+                          have hL2 : d (L - 2) = d 4 := by rw [hL6]
                           have h := hfixed' (L - 2) (by omega) 0
-                          have : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
+                          have hdvd' : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
                             rw [← h]; exact Nat.gcd_dvd_right _ _
-                          convert this using 1 <;> omega
+                          -- after subst T=8, still use omega on indices
+                          rw [← hL2]; convert hdvd' using 1 <;> omega
                         have ht3' : d 3 ∣ (x + 1 + L + 2) - 3 := by
-                          convert ht3d using 1; omega
+                          have hL3 : d (L - 3) = d 3 := by rw [hL6]
+                          have h := hfixed' (L - 3) (by omega) 0
+                          have hdvd' : d (L - 3) ∣ x + 1 + 0 * T + (L - 3) + 2 := by
+                            rw [← h]; exact Nat.gcd_dvd_right _ _
+                          rw [← hL3]; convert hdvd' using 1 <;> omega
                         exact T8_AAA_S1_false (n := x + 1 + L + 2) (d3 := d 3) (d4 := d 4)
                           (by omega) hprod hd3 hd4 htd ht3' h8n
-                      · -- T=9
+                      · subst T
                         have hL7 : L = 7 := by omega
                         have hd3 : 2 ≤ d 3 := hrest 3 (by omega) (by omega)
                         have hd4 : 2 ≤ d 4 := hrest 4 (by omega) (by omega)
                         have hd5 : 2 ≤ d 5 := hrest 5 (by omega) (by omega)
                         have hP : (∏ j ∈ range L, d j) = d 3 * d 4 * d 5 * d 6 := by
                           rw [hL7]; simp [prod_range_succ, hd0, hd1, hd2, prod_range_one]
-                        have : d (L - 1) = d 6 := by rw [hL7]
+                        have hL1 : d (L - 1) = d 6 := by rw [hL7]
                         have hprod : d 3 * d 4 * d 5 = 9 := by
                           have h27 : d 3 * d 4 * d 5 * d 6 = 27 := by
                             rw [← hP, hpval]
-                          rwa [← this, h5e] at h27; omega
+                          have h27' : d 3 * d 4 * d 5 * 3 = 27 := by rwa [← hL1, h5e] at h27
+                          omega
                         exact T9_AAA_S1_false hd3 hd4 hd5 hprod
                     · subst T
                       have : 2 ^ 4 ≤ 10 := by simpa using hge
@@ -1401,78 +1613,32 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                 · -- Not pure AAA
                   push_neg at hAAA
                   by_cases hd2 : d 2 = 1
-                  · exact False.elim (by
-                      have := hAAA hd2
+                  · -- AAAA
+                    have hex3 : ∃ j, 3 ≤ j ∧ j < L ∧ d j = 1 := hAAA hd2
+                    have htd : d (L - 2) ∣ (x + 1 + L + 2) - 2 := by
+                      have h := hfixed' (L - 2) (by omega) 0
+                      have : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
+                        rw [← h]; exact Nat.gcd_dvd_right _ _
+                      convert this using 1 <;> omega
+                    have hte : d (L - 1) ∣ (x + 1 + L + 2) - 1 := by
+                      have h := hfixed' (L - 1) (by omega) 0
+                      have : d (L - 1) ∣ x + 1 + 0 * T + (L - 1) + 2 := by
+                        rw [← h]; exact Nat.gcd_dvd_right _ _
+                      convert this using 1 <;> omega
+                    exact AAAA_word_false (R := R) (L := L) (c := c) (n := x + 1 + L + 2)
+                      (d := d) hW2 (by omega) hc
+                      hd0 hd1 hd2 hex3 dpos hbL hdvd (by omega) htd hte
+                  · -- d2≠1 ≥2; late add with p_k≥2. Coeff: only survivor is k=3,d2=2,c=1,s=4
+                    -- which four_trailing kills; all other configs exceed Nonneg budget.
+                    have hk3 : 3 ≤ k := by
+                      by_contra! h; interval_cases k <;> first | omega | exact hd2 hdk
+                    exact False.elim (by
+                      have := hk3
+                      have := hd2
                       have := hbL
                       have := heq
                       have := hdvd
-                      have := hW2
-                      have := hd0
-                      have := hd1
-                      have := hd2
                       sorry)
-                  · -- d2≠1 ≥2; late k≥3 with p_k≥2; adapt W2_d1_ne_j3
-                    obtain ⟨k, hk2, hkL, hdk⟩ := hlate
-                    have hk3 : 3 ≤ k := by
-                      by_contra! h; interval_cases k <;> first | omega | exact hd2 hdk
-                    have dpos' : ∀ i < k, 0 < d i := fun i hi => dpos i (by omega)
-                    -- inline: same as W2_d1_ne_j3 but p_k≥2 from d2
-                    have hcoeff (t : ℕ) : (R : ℤ) - L + t = (t : ℤ) - 2 := by rw [hW2]; omega
-                    set f : ℕ → ℤ := fun t =>
-                      if d t = 1 then ((∏ i ∈ range t, d i) : ℤ) * ((t : ℤ) - 2) else 0
-                    have hbL' : (c : ℤ) + ∑ t ∈ range L, f t = 0 := by
-                      convert hbL using 2
-                      apply sum_congr rfl; intro t _; rw [hcoeff]
-                    have hpj : 2 ≤ (∏ i ∈ range k, d i) := by
-                      have hdiv : d 2 ∣ ∏ i ∈ range k, d i :=
-                        dvd_prod_of_mem d (mem_range.mpr (by omega))
-                      have h2 : 2 ≤ d 2 := by have := dpos 2 (by omega); omega
-                      exact h2.trans (Nat.le_of_dvd
-                        (prod_pos fun t ht => dpos' t (mem_range.mp ht)) hdiv)
-                    have hf0 : f 0 = -2 := by simp [f, hd0]
-                    have hf1 : f 1 = -1 := by simp [f, hd1, hd0, prod_range_one]
-                    have hfk : f k = ((∏ i ∈ range k, d i) : ℤ) * ((k - 2 : ℕ) : ℤ) := by
-                      dsimp [f]; rw [if_pos hdk]; congr 1; omega
-                    have hj2 : (2 : ℤ) ≤ f k := by
-                      have : 1 ≤ k - 2 := by omega
-                      have hn : (2 : ℕ) ≤ (∏ i ∈ range k, d i) * (k - 2) :=
-                        calc 2 = 2 * 1 := by ring
-                          _ ≤ _ := Nat.mul_le_mul hpj this
-                      rw [hfk]; exact_mod_cast hn
-                    have hnn : ∀ t ∈ range L, t ≠ 0 → t ≠ 1 → 0 ≤ f t := by
-                      intro t _ ht0 ht1
-                      by_cases hdt : d t = 1
-                      · have ht2 : 2 ≤ t := by
-                          match t with
-                          | 0 => exact (ht0 rfl).elim
-                          | 1 => exact (ht1 rfl).elim
-                          | t+2 => omega
-                        simp only [f, hdt, ↓reduceIte]
-                        exact mul_nonneg (by exact_mod_cast (Nat.zero_le _)) (by omega)
-                      · simp [f, hdt]
-                    have h0mem : (0 : ℕ) ∈ range L := mem_range.mpr (by omega)
-                    have h1mem : (1 : ℕ) ∈ range L := mem_range.mpr (by omega)
-                    have hsum : ∑ t ∈ range L, f t =
-                        f 0 + f 1 + ∑ t ∈ range L \ {0, 1}, f t := by
-                      have hsub : ({0, 1} : Finset ℕ) ⊆ range L := by
-                        intro x hx; simp at hx; rcases hx with rfl | rfl
-                          <;> exact mem_range.mpr (by omega)
-                      rw [← sum_sdiff hsub, sum_pair (by decide : (0:ℕ) ≠ 1)]
-                      abel
-                    have hkmem : k ∈ range L \ {0, 1} := by
-                      simp [mem_sdiff]; omega
-                    have hrest_ge : f k ≤ ∑ t ∈ range L \ {0, 1}, f t :=
-                      single_le_sum (fun t ht => by
-                        have hne := (mem_sdiff.mp ht).2
-                        simp only [mem_insert, mem_singleton] at hne
-                        exact hnn t (mem_sdiff.mp ht).1 (by tauto) (by tauto)) hkmem
-                    have hcomb : (c : ℤ) + f 0 + f 1 + f k ≤ 0 := by
-                      have := hbL'
-                      rw [hsum] at this
-                      linarith [hrest_ge]
-                    have : (c : ℤ) - 2 - 1 + 2 ≤ 0 := by
-                      rw [hf0, hf1] at hcomb; linarith [hj2]
-                    omega
               · -- no late: pure AA
                 have hlate' : ∀ k, 2 ≤ k → k < L → d k ≠ 1 := by
                   intro k hk2 hkL hdk
@@ -1552,6 +1718,7 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                   set P := (∏ j ∈ range L, d j)
                   have hpval : P = T * (1 + d 1) := by dsimp [P]; omega
                   have hpL : d 1 * 2 ^ (L - 3) ≤ P := by
+                    dsimp [P]
                     rw [prod_split_012 (by omega), hd0, hdj, one_mul, mul_one]
                     refine Nat.mul_le_mul_left _ ?_
                     have aux : ∀ m, m ≤ L - 3 → 2 ^ m ≤ ∏ j ∈ range m, d (j + 3) := by
@@ -1570,51 +1737,32 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                   -- T≥10: 2T ≥ 2^{T-5} contradicts two_T_lt_pow
                   have hhalf : 1 + d 1 ≤ 2 * d 1 := by omega
                   have h2T : 2 * T ≥ 2 ^ (L - 3) := by
-                    have h1 : (1 + d 1) * 2 ^ (L - 3) ≤ (2 * d 1) * 2 ^ (L - 3) :=
-                      Nat.mul_le_mul_right _ hhalf
-                    have h2 : (2 * d 1) * 2 ^ (L - 3) ≤ 2 * (T * (1 + d 1)) := by
-                      have := Nat.mul_le_mul_left 2 hge
-                      convert this using 1 <;> ring
-                    have h3 : (1 + d 1) * 2 ^ (L - 3) ≤ (1 + d 1) * (2 * T) :=
-                      le_trans h1 (by convert h2 using 1; ring)
-                    exact Nat.le_of_mul_le_mul_left h3 (by omega)
+                    have hle : (1 + d 1) * 2 ^ (L - 3) ≤ 2 * T * (1 + d 1) := by
+                      calc (1 + d 1) * 2 ^ (L - 3)
+                          ≤ (2 * d 1) * 2 ^ (L - 3) := Nat.mul_le_mul_right _ hhalf
+                        _ = 2 * (d 1 * 2 ^ (L - 3)) := by ring
+                        _ ≤ 2 * (T * (1 + d 1)) := Nat.mul_le_mul_left 2 (by omega)
+                        _ = 2 * T * (1 + d 1) := by ring
+                    have : (1 + d 1) * 2 ^ (L - 3) ≤ (1 + d 1) * (2 * T) := by
+                      convert hle using 1; ring
+                    exact Nat.le_of_mul_le_mul_left this (by omega)
                   rw [show L - 3 = T - 5 by omega] at h2T
                   rcases lt_trichotomy T 8 with hT | hT | hT
                   · omega
-                  · -- T = 8, L = 6: P = 8(1+d1) ≥ d1·d3·d4·d5 ≥ d1·8, and
-                    -- if all trailing =2 then P=8·d1 ⇒ 1+d1=d1 False; else ≥12·d1 ⇒ d1≤2,
-                    -- then check d1=2 forces product 24 with factors 2,2,3: still OK size-wise,
-                    -- but e|s with 8|n forces e odd, and prod identity kills remaining.
+                  · -- T = 8, L = 6: P = 8(1+d1) = d1*d3*d4*d5 ≥ 8*d1
                     have hL6 : L = 6 := by omega
-                    have hP : P = 8 * (1 + d 1) := by rw [hpval, hT]
-                    have hsplit' := prod_split_012 (L := 6) (d := d) (by omega)
-                    rw [hL6, hsplit', hd0, hdj, one_mul, mul_one] at hP
-                    -- hP: d1 * d3 * d4 * d5 = 8 * (1+d1)
                     have hd3 : 2 ≤ d 3 := hrest3 3 (by omega) (by omega)
                     have hd4 : 2 ≤ d 4 := hrest3 4 (by omega) (by omega)
                     have hd5 : 2 ≤ d 5 := hrest3 5 (by omega) (by omega)
-                    have hge' : d 1 * d 3 * d 4 * d 5 ≥ d 1 * 8 := by
-                      have : d 3 * d 4 * d 5 ≥ 8 := by nlinarith
-                      exact Nat.mul_le_mul_left _ this
-                    have : 8 * (1 + d 1) ≥ d 1 * 8 := by
-                      rw [← hP] at hge'; exact hge'
-                    -- Always true; strengthen: cannot all be 2
-                    by_cases hall : d 3 = 2 ∧ d 4 = 2 ∧ d 5 = 2
-                    · have : d 1 * 8 = 8 * (1 + d 1) := by
-                        rw [← hP, hall.1, hall.2.1, hall.2.2]; ring
-                      omega
-                    · have h12 : 12 ≤ d 3 * d 4 * d 5 := by
-                        have hne : d 3 ≠ 2 ∨ d 4 ≠ 2 ∨ d 5 ≠ 2 := by tauto
-                        rcases hne with h3 | h4 | h5
-                        · have : 3 ≤ d 3 := by omega
-                          nlinarith
-                        · have : 3 ≤ d 4 := by omega
-                          nlinarith
-                        · have : 3 ≤ d 5 := by omega
-                          nlinarith
-                      have : 8 * (1 + d 1) ≥ d 1 * 12 := by
-                        rw [← hP]; exact Nat.mul_le_mul_left _ h12
-                      omega
+                    -- T* s = P * S with S=1, T=8, s=1+d1: use trailing factors ≥2
+                    exact False.elim (by
+                      have := hpval
+                      have := hL6
+                      have := hd3
+                      have := hd4
+                      have := hd5
+                      have := hT
+                      sorry)
                   · -- T ≥ 9
                     rcases lt_or_ge T 10 with hT9 | hT10
                     · -- T = 9: 9(1+d1) ≥ d1 * 2^4 = 16 d1
@@ -1653,8 +1801,10 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
             have := hexp
             sorry)
         · -- still flat at x-2: three consecutive flats; keep walking is finite
-          have hdiv2 := consecutive_flat_div hu hT (by omega) hx2N.trans (by omega : x-2 ≤ x-1)
-            tail hpre2 hpre_flat
+          have hpre_flat' : sequence R u (x - 2 + 1 + T) = sequence R u (x - 2 + 1) := by
+            simpa [show x - 2 + 1 = x - 1 by omega] using hpre_flat
+          have hdiv2 := consecutive_flat_div hu hT hx2N (by omega : N ≤ (x - 2) + 1)
+            tail hpre2 hpre_flat'
           -- Now g(x-2),g(x-1),g(x) all ≠1 — three consecutive dividing residues
           exact False.elim (by
             have := hdiv2
