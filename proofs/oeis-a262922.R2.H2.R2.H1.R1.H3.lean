@@ -1916,6 +1916,135 @@ private lemma aaaa3_power_false {T L S n : ℕ} {d : ℕ → ℕ}
       hn (hrest (L - 2) (by omega) (by omega)) (hrest (L - 1) (by omega) (by omega))
       htd hte hP rfl (by simpa [P] using hdvd)
 
+private lemma factors_ge2_ne18 {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
+    (h : a * b * c = 18) : False := by
+  have hale : a ≤ 4 := by
+    by_contra! h'; have : 5 ≤ a := by omega
+    have : 20 ≤ a * b * c :=
+      calc 20 = 5 * 2 * 2 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul this hb) hc
+    omega
+  have hble : b ≤ 4 := by
+    by_contra! h'; have : 5 ≤ b := by omega
+    have : 20 ≤ a * b * c :=
+      calc 20 = 2 * 5 * 2 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul ha this) hc
+    omega
+  have hcle : c ≤ 4 := by
+    by_contra! h'; have : 5 ≤ c := by omega
+    have : 20 ≤ a * b * c :=
+      calc 20 = 2 * 2 * 5 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul ha hb) this
+    omega
+  interval_cases a <;> interval_cases b <;> interval_cases c <;> norm_num at h
+
+private lemma factors_ge2_ne12 {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
+    (h : a * b * c = 12) : False := by
+  have hale : a ≤ 3 := by
+    by_contra! h'; have : 4 ≤ a := by omega
+    have : 16 ≤ a * b * c :=
+      calc 16 = 4 * 2 * 2 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul this hb) hc
+    omega
+  have hble : b ≤ 3 := by
+    by_contra! h'; have : 4 ≤ b := by omega
+    have : 16 ≤ a * b * c :=
+      calc 16 = 2 * 4 * 2 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul ha this) hc
+    omega
+  have hcle : c ≤ 3 := by
+    by_contra! h'; have : 4 ≤ c := by omega
+    have : 16 ≤ a * b * c :=
+      calc 16 = 2 * 2 * 4 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul ha hb) this
+    omega
+  interval_cases a <;> interval_cases b <;> interval_cases c <;> norm_num at h
+
+/-- Pure AAAA, L=T-2, S≥2, T∈{9,10,11}. -/
+private lemma aaaa3_S2_smallT_false {T L S : ℕ} {d : ℕ → ℕ}
+    (hT9 : 9 ≤ T) (hT12 : T < 12) (hL : L = T - 2) (hS : 2 ≤ S)
+    (hd0 : d 0 = 1) (hd1 : d 1 = 1) (hd2 : d 2 = 1) (hd3 : d 3 = 1)
+    (hrest : ∀ t, 4 ≤ t → t < L → 2 ≤ d t)
+    (heq : T * 4 = (∏ t ∈ range L, d t) * S) : False := by
+  have hp := aaaa3_prod_bound (by omega) hd0 hd1 hd2 hd3 hrest
+  have hge : 2 ^ (L - 4) * 2 ≤ T * 4 := by
+    have := Nat.mul_le_mul hp hS
+    exact this.trans (le_of_eq heq.symm)
+  have hLT : L - 4 = T - 6 := by omega
+  rw [hLT] at hge
+  rcases lt_trichotomy T 10 with hT | hT | hT
+  · have : T = 9 := by omega
+    subst T
+    have hL7 : L = 7 := by omega
+    subst L
+    have hd4 : 2 ≤ d 4 := hrest 4 (by omega) (by omega)
+    have hd5 : 2 ≤ d 5 := hrest 5 (by omega) (by omega)
+    have hd6 : 2 ≤ d 6 := hrest 6 (by omega) (by omega)
+    have hP : (∏ t ∈ range 7, d t) = d 4 * d 5 * d 6 := by
+      simp [prod_range_succ, hd0, hd1, hd2, hd3]
+    have hPS : (d 4 * d 5 * d 6) * S = 36 := by
+      have heq' : 9 * 4 = (∏ t ∈ range 7, d t) * S := heq
+      rw [hP] at heq'; omega
+    have hp8 : 8 ≤ d 4 * d 5 * d 6 :=
+      calc 8 = 2 * 2 * 2 := by norm_num
+        _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul hd4 hd5) hd6
+    have hSle : S ≤ 4 := by
+      have : 8 * S ≤ (d 4 * d 5 * d 6) * S := Nat.mul_le_mul_right S hp8; omega
+    interval_cases S
+    · exact factors_ge2_ne18 hd4 hd5 hd6 (by omega)
+    · exact factors_ge2_ne12 hd4 hd5 hd6 (by omega)
+    · exact T9_AAA_S1_false hd4 hd5 hd6 (by omega)
+  · subst T
+    have hL8 : L = 8 := by omega
+    subst L
+    have hp16 : 16 ≤ ∏ t ∈ range 8, d t := by
+      change 2 ^ 4 ≤ _ at hp; exact hp
+    have hPS : (∏ t ∈ range 8, d t) * S = 40 := by
+      have heq' : 10 * 4 = (∏ t ∈ range 8, d t) * S := heq
+      omega
+    have hSe : S = 2 := by
+      have : S ≤ 2 := by
+        have : 16 * S ≤ (∏ t ∈ range 8, d t) * S := Nat.mul_le_mul_right S hp16; omega
+      omega
+    subst S
+    have hd4 : 2 ≤ d 4 := hrest 4 (by omega) (by omega)
+    have hd5 : 2 ≤ d 5 := hrest 5 (by omega) (by omega)
+    have hd6 : 2 ≤ d 6 := hrest 6 (by omega) (by omega)
+    have hd7 : 2 ≤ d 7 := hrest 7 (by omega) (by omega)
+    have hP : (∏ t ∈ range 8, d t) = d 4 * d 5 * d 6 * d 7 := by
+      simp [prod_range_succ, hd0, hd1, hd2, hd3]
+    have hprod : d 4 * d 5 * d 6 * d 7 = 20 := by
+      have : (∏ t ∈ range 8, d t) = 20 := by omega
+      rw [hP] at this; exact this
+    by_cases hall : d 4 = 2 ∧ d 5 = 2 ∧ d 6 = 2 ∧ d 7 = 2
+    · omega
+    · have hne : d 4 ≠ 2 ∨ d 5 ≠ 2 ∨ d 6 ≠ 2 ∨ d 7 ≠ 2 := by tauto
+      rcases hne with h4 | h5 | h6 | h7
+      · have : 3 ≤ d 4 := by omega
+        have : 24 ≤ d 4 * d 5 * d 6 * d 7 :=
+          calc 24 = 3 * 2 * 2 * 2 := by norm_num
+            _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul this hd5) hd6) hd7
+        omega
+      · have : 3 ≤ d 5 := by omega
+        have : 24 ≤ d 4 * d 5 * d 6 * d 7 :=
+          calc 24 = 2 * 3 * 2 * 2 := by norm_num
+            _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul hd4 this) hd6) hd7
+        omega
+      · have : 3 ≤ d 6 := by omega
+        have : 24 ≤ d 4 * d 5 * d 6 * d 7 :=
+          calc 24 = 2 * 2 * 3 * 2 := by norm_num
+            _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul hd4 hd5) this) hd7
+        omega
+      · have : 3 ≤ d 7 := by omega
+        have : 24 ≤ d 4 * d 5 * d 6 * d 7 :=
+          calc 24 = 2 * 2 * 2 * 3 := by norm_num
+            _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul hd4 hd5) hd6) this
+        omega
+  · have : T = 11 := by omega
+    subst T
+    change 2 ^ 5 * 2 ≤ 11 * 4 at hge
+    norm_num at hge
+
 end FlatRun
 
 open FlatRun OMA.S_oeis_a262922 Finset
@@ -3192,12 +3321,20 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                             (by omega) (hrest (L - 2) (by omega) (by omega))
                             (hrest (L - 1) (by omega) (by omega))
                             htd hte hP rfl (by simpa [P] using hdvd4)
-                        · exact False.elim (by
-                            have := hS1
-                            have := hT12
-                            have := heq4
-                            have := aaaa3_prod_bound (by omega) hd0 hd1W hd2 hdj hrest
-                            sorry)
+                        · -- S≥2 also has p∣4n and trailing ≥2 ⇒ four_trailing
+                          set P := ∏ t ∈ range L, d t
+                          set Q := ∏ t ∈ range (L - 2), d t
+                          have hP : P = Q * d (L - 2) * d (L - 1) := by
+                            dsimp [P, Q]
+                            have h1 := prod_range_succ d (L - 1)
+                            have h2 := prod_range_succ d (L - 2)
+                            simp only [show L - 1 + 1 = L by omega, show L - 2 + 1 = L - 1 by omega] at h1 h2
+                            rw [h1, h2, mul_assoc]
+                          exact four_trailing (n := x + 1 + L + 2) (p := P) (q := Q)
+                            (d := d (L - 2)) (e := d (L - 1)) (s := 4)
+                            (by omega) (hrest (L - 2) (by omega) (by omega))
+                            (hrest (L - 1) (by omega) (by omega))
+                            htd hte hP rfl (by simpa [P] using hdvd4)
                     · exact False.elim (by
                         have := hpure
                         have := hj3
