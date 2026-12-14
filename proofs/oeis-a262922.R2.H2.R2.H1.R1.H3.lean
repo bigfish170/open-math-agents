@@ -1775,8 +1775,7 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
               have hi4 : 4 ≤ i := by
                 by_contra! h
                 have hne : sequence R u (x + i + T) ≠ sequence R u (x + i) := hiP.2
-                have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
-                rcases this with rfl | rfl | rfl | rfl
+                interval_cases i
                 · exact hne hx_flat
                 · exact hne hx1_flat
                 · exact hne hrun
@@ -1853,7 +1852,6 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                           (d := d2) hW2j (by omega) hc2 hd00 hd1j hd22 hmore dpos2 hbL2
                           hdvd2s (by omega) htd hte
                       · exact False.elim (by
-                          -- pure AAA on W2 L=T-3: deferred product/trailing close
                           have := hmore
                           have := hbL2
                           have := heq2s
