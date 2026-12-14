@@ -1764,10 +1764,39 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
           by_cases hAll : ∀ i < T, sequence R u (x + i + T) = sequence R u (x + i)
           · exact flats_full_period_false hu hT hxN tail hAll
           · by_cases h3flat : sequence R u (x + 3 + T) = sequence R u (x + 3)
-            · exact False.elim (by
-                have := h3flat
-                have := hAll
-                have := hLs
+            · -- flat run length ≥4: first non-flat at i≥4; leave_spacing j=i-1
+              have hexP : ∃ i, i < T ∧ sequence R u (x + i + T) ≠ sequence R u (x + i) := by
+                push Not at hAll; exact hAll
+              let i := Nat.find hexP
+              have hiP : i < T ∧ sequence R u (x + i + T) ≠ sequence R u (x + i) :=
+                Nat.find_spec hexP
+              have himin : ∀ k < i, ¬(k < T ∧ sequence R u (x + k + T) ≠ sequence R u (x + k)) :=
+                fun k hk => Nat.find_min hexP hk
+              have hi4 : 4 ≤ i := by
+                by_contra! h
+                have hne : sequence R u (x + i + T) ≠ sequence R u (x + i) := hiP.2
+                have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+                rcases this with rfl | rfl | rfl | rfl
+                · exact hne hx_flat
+                · exact hne hx1_flat
+                · exact hne hrun
+                · exact hne h3flat
+              have hflats : ∀ k < i, sequence R u (x + k + T) = sequence R u (x + k) := by
+                intro k hk
+                by_contra hne
+                exact himin k hk ⟨lt_trans hk hiP.1, hne⟩
+              have hLs3 := leave_spacing (R := R) (u := u) (T := T) (N := N)
+                (x := x - 1) (j := i - 1) (by omega) hu hT hxN' (by omega) (by omega)
+                tail hxreset hyreset hbetween
+                (by simpa [Nat.sub_add_cancel hxpos, show x - 1 + 1 + (i - 1) = x + (i - 1) by omega]
+                  using hflats (i - 1) (by omega))
+              -- L = T - i ≤ T - 4, and R+2 ≤ L; full-period already ¬hAll
+              -- Consecutive dividing residues along the flat run + reset ⇒ many; reduce via leave
+              exact False.elim (by
+                have := hLs3
+                have := hi4
+                have := hflats
+                have := hiP
                 sorry)
             · -- leave at x+2 (flat), non-flat at x+3; segment q=x+2, L=T-3
               have hleave2 := leave_flat hu (by omega) (by omega) tail hrun h3flat
@@ -2497,13 +2526,27 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                       · exact aaaa3_power_false (T := T) (L := L) (S := S) (n := x + 1 + L + 2)
                           (d := d) hT12 (rfl : L = T - 2) hSpos (by omega)
                           hd0 hd1W hd2 hdj hrest heq4 hdvd4 (by omega) htd hte
-                      · -- T∈{9,10,11}: S=1 trailing or S≥2 factor clash
-                        exact False.elim (by
-                          have := hT12
-                          have := heq4
-                          have := hrest
-                          have := hbLW
-                          sorry)
+                      · -- T∈{9,10,11}: S=1 four_trailing; S≥2 deferred
+                        by_cases hS1 : S = 1
+                        · subst S
+                          set P := ∏ t ∈ range L, d t
+                          set Q := ∏ t ∈ range (L - 2), d t
+                          have hP : P = Q * d (L - 2) * d (L - 1) := by
+                            dsimp [P, Q]
+                            have h1 := prod_range_succ d (L - 1)
+                            have h2 := prod_range_succ d (L - 2)
+                            simp only [show L - 1 + 1 = L by omega, show L - 2 + 1 = L - 1 by omega] at h1 h2
+                            rw [h1, h2, mul_assoc]
+                          exact four_trailing (n := x + 1 + L + 2) (p := P) (q := Q)
+                            (d := d (L - 2)) (e := d (L - 1)) (s := 4)
+                            (by omega) (hrest (L - 2) (by omega) (by omega))
+                            (hrest (L - 1) (by omega) (by omega))
+                            htd hte hP rfl (by simpa [P] using hdvd4)
+                        · exact False.elim (by
+                            have := hS1
+                            have := hT12
+                            have := heq4
+                            sorry)
                     · exact False.elim (by
                         have := hpure
                         have := hj3
