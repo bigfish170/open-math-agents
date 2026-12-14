@@ -1480,6 +1480,66 @@ private lemma d2ne_word_false {R L c n : ℕ} {d : ℕ → ℕ}
     hn (hrest (L - 2) (by omega) (by omega)) (hrest (L - 1) (by omega) (by omega))
     htd hte hP rfl (by simpa [hs4, P] using hdvd)
 
+/-- Pure AAAA (adds only at 0,1,2,3): product ≥ 2^{L-4}. -/
+private lemma aaaa3_prod_bound {L : ℕ} {d : ℕ → ℕ}
+    (hL : 4 ≤ L)
+    (hd0 : d 0 = 1) (hd1 : d 1 = 1) (hd2 : d 2 = 1) (hd3 : d 3 = 1)
+    (hrest : ∀ t, 4 ≤ t → t < L → 2 ≤ d t) :
+    2 ^ (L - 4) ≤ ∏ t ∈ range L, d t := by
+  have aux : ∀ m, 4 ≤ m → m ≤ L → 2 ^ (m - 4) ≤ ∏ t ∈ range m, d t := by
+    intro m hm4 hmL
+    induction m, hm4 using Nat.le_induction with
+    | base =>
+      change 2 ^ 0 ≤ _
+      simp [prod_range_succ, hd0, hd1, hd2, hd3]
+    | succ m hm4 ih =>
+      have ihm := ih (by omega)
+      rw [prod_range_succ, show 2 ^ (m + 1 - 4) = 2 ^ (m - 4) * 2 by
+        rw [show m + 1 - 4 = m - 4 + 1 by omega, pow_succ]]
+      exact Nat.mul_le_mul ihm (hrest m (by omega) (by omega))
+  exact aux L hL le_rfl
+
+private lemma four_mul_T_lt_pow {T : ℕ} (h : 12 ≤ T) : T * 4 < 2 ^ (T - 6) := by
+  induction T, h using Nat.le_induction with
+  | base => norm_num
+  | succ T hT ih =>
+    rw [show T + 1 - 6 = T - 6 + 1 by omega, pow_succ]
+    omega
+
+/-- AAAA with adds only at 0..3, L=T-2, s=4: dies for T≥12 by power, or S=1 by trailing. -/
+private lemma aaaa3_power_false {T L S n : ℕ} {d : ℕ → ℕ}
+    (hT : 12 ≤ T) (hL : L = T - 2) (hS : 0 < S) (hL4 : 6 ≤ L)
+    (hd0 : d 0 = 1) (hd1 : d 1 = 1) (hd2 : d 2 = 1) (hd3 : d 3 = 1)
+    (hrest : ∀ t, 4 ≤ t → t < L → 2 ≤ d t)
+    (heq : T * 4 = (∏ t ∈ range L, d t) * S)
+    (hdvd : (∏ t ∈ range L, d t) ∣ 4 * n)
+    (hn : 2 ≤ n)
+    (htd : d (L - 2) ∣ n - 2) (hte : d (L - 1) ∣ n - 1) : False := by
+  by_cases hS2 : 2 ≤ S
+  · have hp := aaaa3_prod_bound (by omega) hd0 hd1 hd2 hd3 hrest
+    have hge : 2 ^ (L - 4) * 2 ≤ T * 4 := by
+      have := Nat.mul_le_mul hp hS2
+      exact this.trans (le_of_eq heq.symm)
+    rw [show L - 4 = T - 6 by omega] at hge
+    have : 2 ^ (T - 6) ≤ T * 2 := by omega
+    exact absurd this (not_le_of_gt (by
+      have h := four_mul_T_lt_pow hT
+      -- T*4 < 2^{T-6} ⇒ T*2 < 2^{T-6}
+      omega))
+  · have hS1 : S = 1 := by omega
+    subst S
+    set P := ∏ t ∈ range L, d t
+    set Q := ∏ t ∈ range (L - 2), d t
+    have hP : P = Q * d (L - 2) * d (L - 1) := by
+      dsimp [P, Q]
+      have h1 := prod_range_succ d (L - 1)
+      have h2 := prod_range_succ d (L - 2)
+      simp only [show L - 1 + 1 = L by omega, show L - 2 + 1 = L - 1 by omega] at h1 h2
+      rw [h1, h2, mul_assoc]
+    exact four_trailing (n := n) (p := P) (q := Q) (d := d (L - 2)) (e := d (L - 1)) (s := 4)
+      hn (hrest (L - 2) (by omega) (by omega)) (hrest (L - 1) (by omega) (by omega))
+      htd hte hP rfl (by simpa [P] using hdvd)
+
 end FlatRun
 
 open FlatRun OMA.S_oeis_a262922 Finset
@@ -2391,15 +2451,65 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                       norm_num at this
                     · exact absurd hge (not_le_of_gt (two_pow_gt_T6 hT))
                 · -- Not pure AAA under W≥3
-                  push_neg at hAAA
+                  push Not at hAAA
                   by_cases hd2 : d 2 = 1
                   · have hex3 : ∃ j, 3 ≤ j ∧ j < L ∧ d j = 1 := hAAA hd2
-                    exact False.elim (by
-                      have := hex3
-                      have := hbLW
-                      have := heqW
-                      have := hWge
-                      sorry)
+                    obtain ⟨j, hj3, hjL, hdj⟩ := hex3
+                    by_cases hpure : j = 3 ∧ ∀ t, 4 ≤ t → t < L → d t ≠ 1
+                    · obtain ⟨rfl, hrest4⟩ := hpure
+                      have hrest : ∀ t, 4 ≤ t → t < L → 2 ≤ d t := by
+                        intro t ht4 htL; have := hrest4 t ht4 htL; have := dpos t htL; omega
+                      have hs4 : (∑ t ∈ range L, if d t = 1 then (∏ i ∈ range t, d i) else 0) = 4 := by
+                        have hsub : ({0, 1, 2, 3} : Finset ℕ) ⊆ range L := by
+                          intro t ht; simp at ht; rcases ht with rfl | rfl | rfl | rfl
+                            <;> exact mem_range.mpr (by omega)
+                        have hunion : ({0, 1, 2, 3} : Finset ℕ) ∪ (range L \ {0, 1, 2, 3}) = range L :=
+                          union_sdiff_of_subset hsub
+                        rw [← hunion, sum_union (disjoint_sdiff)]
+                        have h0123 : ∑ t ∈ ({0, 1, 2, 3} : Finset ℕ),
+                            (if d t = 1 then (∏ i ∈ range t, d i) else 0) = 4 := by
+                          rw [sum_insert (by decide : (0 : ℕ) ∉ {1, 2, 3}),
+                            sum_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+                            sum_insert (by decide : (2 : ℕ) ∉ ({3} : Finset ℕ)), sum_singleton]
+                          simp [hd0, hd1W, hd2, hdj, prod_range_succ]
+                        have hdiff : ∑ t ∈ range L \ {0, 1, 2, 3},
+                            (if d t = 1 then (∏ i ∈ range t, d i) else 0) = 0 := by
+                          apply sum_eq_zero; intro t ht
+                          have htL := mem_range.mp (mem_sdiff.mp ht).1
+                          have hne : t ∉ ({0, 1, 2, 3} : Finset ℕ) := (mem_sdiff.mp ht).2
+                          have : 4 ≤ t := by simp [mem_insert, mem_singleton] at hne; omega
+                          simp [hrest4 t this htL]
+                        rw [h0123, hdiff, add_zero]
+                      have heq4 : T * 4 = (∏ t ∈ range L, d t) * S := by simpa [hs4] using heqW
+                      have hdvd4 : (∏ t ∈ range L, d t) ∣ 4 * (x + 1 + L + 2) := by
+                        simpa [hs4] using hdvdW
+                      have htd : d (L - 2) ∣ (x + 1 + L + 2) - 2 := by
+                        have h := hfixed' (L - 2) (by omega) 0
+                        have : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
+                          rw [← h]; exact Nat.gcd_dvd_right _ _
+                        convert this using 1 <;> omega
+                      have hte : d (L - 1) ∣ (x + 1 + L + 2) - 1 := by
+                        have h := hfixed' (L - 1) (by omega) 0
+                        have : d (L - 1) ∣ x + 1 + 0 * T + (L - 1) + 2 := by
+                          rw [← h]; exact Nat.gcd_dvd_right _ _
+                        convert this using 1 <;> omega
+                      by_cases hT12 : 12 ≤ T
+                      · exact aaaa3_power_false (T := T) (L := L) (S := S) (n := x + 1 + L + 2)
+                          (d := d) hT12 (rfl : L = T - 2) hSpos (by omega)
+                          hd0 hd1W hd2 hdj hrest heq4 hdvd4 (by omega) htd hte
+                      · -- T∈{9,10,11}: S=1 trailing or S≥2 factor clash
+                        exact False.elim (by
+                          have := hT12
+                          have := heq4
+                          have := hrest
+                          have := hbLW
+                          sorry)
+                    · exact False.elim (by
+                        have := hpure
+                        have := hj3
+                        have := hbLW
+                        have := hWge
+                        sorry)
                   · exact False.elim (by
                       have := hd2
                       have := hdk
