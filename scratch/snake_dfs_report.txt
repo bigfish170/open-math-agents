@@ -1,0 +1,23 @@
+H1 valid prefixes (card4<=3 canonical): [[0, 1, 2, 0]]
+H2 valid prefixes: [[0, 1, 2, 3, 0, 1], [0, 1, 2, 3, 0, 2], [0, 1, 2, 3, 0, 4], [0, 1, 2, 3, 1, 0], [0, 1, 2, 3, 1, 4], [0, 1, 2, 3, 4, 0], [0, 1, 2, 3, 4, 1], [0, 1, 2, 3, 4, 2]]
+H3 valid prefixes: [[0, 1, 2, 3, 4, 5]]
+
+H1 [0, 1, 2, 0]: nodes=2000001 completes=0 trunc=True
+H1 TOTAL (cap 2000000/pref): nodes=2000001 (17.1s)
+
+H2 [0, 1, 2, 3, 0, 1]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 0, 2]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 0, 4]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 1, 0]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 1, 4]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 4, 0]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 4, 1]: nodes=2000001 completes=0 trunc=True
+H2 [0, 1, 2, 3, 4, 2]: nodes=2000001 completes=0 trunc=True
+H2 TOTAL (cap 2000000/pref): nodes=16000008 (131.2s)
+
+H3 [0, 1, 2, 3, 4, 5]: nodes=2000001 completes=0 trunc=True
+H3 TOTAL (cap 2000000/pref): nodes=2000001 (18.8s)
+
+CONCLUSION: all leaves >>5000 nodes under free+need+flood pruning.
+Case B: sub-reduce; depth~18-22 prefixes needed for <4k nodes/leaf.
+Deep sample (H3 extended): depth 18 ~3k-20k, depth 22 ~300-600, depth 24 ~40-130.
