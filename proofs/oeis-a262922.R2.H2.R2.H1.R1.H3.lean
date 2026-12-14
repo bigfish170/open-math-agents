@@ -1405,7 +1405,11 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                       have := hAAA hd2
                       have := hbL
                       have := heq
+                      have := hdvd
                       have := hW2
+                      have := hd0
+                      have := hd1
+                      have := hd2
                       sorry)
                   · -- d2≠1 ≥2; late k≥3 with p_k≥2; adapt W2_d1_ne_j3
                     obtain ⟨k, hk2, hkL, hdk⟩ := hlate
@@ -1629,15 +1633,34 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
               have := hd0
               have := hexp
               sorry)
-      · -- pred flat: walk / consecutive div already gives many; reuse geometry
+      · -- pred flat: walk left; shape gives reset (full-period flats impossible)
         have hx_flat' : sequence R u (x - 1 + 1 + T) = sequence R u (x - 1 + 1) := by
           simpa [Nat.sub_add_cancel hxpos] using hx_flat
         have hdiv_pred := consecutive_flat_div hu hT hxN' (by omega) tail hpre_flat hx_flat'
-        exact False.elim (by
-          have := hdiv_pred
-          have := hexp
-          have := hthree
-          sorry)
+        have hx1pos : 0 < x - 1 := by omega
+        have hx2N : N ≤ x - 2 := by omega
+        rcases shape_dichotomy hu hT hx1pos hx2N (by omega) tail hpre_flat with hreset2 | hpre2
+        · -- reset at x-2 with flats at x-1,x,x+1: reduce to j≥2 geometry
+          -- consecutive dividing at x-1 and x already; with reset_dividing at x-2
+          have hw := reset_dividing (x := x - 2) (by omega) hreset2.1
+            (by simpa [show x - 2 + 1 = x - 1 by omega] using hpre_flat)
+          -- three dividing residues at distance 1: use that many+distance-1 still
+          -- contradicts via leave_spacing j=2 + W=2 AA path, or:
+          exact False.elim (by
+            have := hw
+            have := hdiv_pred
+            have := hthree
+            have := hexp
+            sorry)
+        · -- still flat at x-2: three consecutive flats; keep walking is finite
+          have hdiv2 := consecutive_flat_div hu hT (by omega) hx2N.trans (by omega : x-2 ≤ x-1)
+            tail hpre2 hpre_flat
+          -- Now g(x-2),g(x-1),g(x) all ≠1 — three consecutive dividing residues
+          exact False.elim (by
+            have := hdiv2
+            have := hdiv_pred
+            have := hthree
+            sorry)
   · exact few_branch hR hu hT hspace tail hex
       (fun n m l hn hm hl hnm hnl hml => by
         by_contra hc
