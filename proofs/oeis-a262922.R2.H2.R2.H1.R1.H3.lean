@@ -1741,79 +1741,13 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
               obtain ⟨heq2s, hdvd2s, hbL2⟩ := segment_equations (R := R) (u := u) (q := x + 2)
                 (T := T) (L := L2) (c := c2) (S := S2) (d := d2)
                 hT hc2 hS2pos hstart2 hfixed2' hreset2'
-              by_cases hd1j : d2 1 = 1
-              · by_cases hlatej : ∃ t, 2 ≤ t ∧ t < L2 ∧ d2 t = 1
-                · exact False.elim (by
-                    have := hlatej
-                    have := hbL2
-                    have := heq2s
-                    have := hLge
-                    sorry)
-                · -- pure AA on L=T-3: 2^{L-2}=2^{T-5} ≤ T kills for T≥9
-                  have hlate' : ∀ t, 2 ≤ t → t < L2 → d2 t ≠ 1 := by
-                    intro t ht2 htL hdt; exact hlatej ⟨t, ht2, htL, hdt⟩
-                  have hsub : ({0, 1} : Finset ℕ) ⊆ range L2 := by
-                    intro t ht; simp at ht; rcases ht with rfl | rfl
-                      <;> exact mem_range.mpr (by omega)
-                  have hs2 : (∑ j ∈ range L2, if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 2 := by
-                    have hunion : ({0, 1} : Finset ℕ) ∪ (range L2 \ {0, 1}) = range L2 :=
-                      union_sdiff_of_subset hsub
-                    rw [← hunion, sum_union (disjoint_sdiff)]
-                    have h01 : ∑ j ∈ ({0, 1} : Finset ℕ),
-                        (if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 2 := by
-                      rw [sum_pair (by decide : (0 : ℕ) ≠ 1)]
-                      simp [hd00, hd1j]
-                    have hdiff : ∑ j ∈ range L2 \ {0, 1},
-                        (if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 0 := by
-                      apply sum_eq_zero; intro j hj
-                      have hjL := mem_range.mp (mem_sdiff.mp hj).1
-                      have hne : j ≠ 0 ∧ j ≠ 1 := by
-                        simpa [mem_insert, mem_singleton] using (mem_sdiff.mp hj).2
-                      simp [hlate' j (by omega) hjL]
-                    rw [h01, hdiff, add_zero]
-                  have hrest : ∀ t, 2 ≤ t → t < L2 → 2 ≤ d2 t := by
-                    intro t ht2 htL
-                    have hne := hlate' t ht2 htL
-                    have hpos : 0 < d2 t := by
-                      have := hfixed2' t htL 0; exact Nat.gcd_pos_of_pos_right _ (by omega)
-                    omega
-                  have heqAA : T * 2 = (∏ j ∈ range L2, d2 j) * S2 := by simpa [hs2] using heq2s
-                  by_cases hS2ge : 2 ≤ S2
-                  · have hp : 2 ^ (L2 - 2) ≤ ∏ j ∈ range L2, d2 j := by
-                      have aux : ∀ m, 2 ≤ m → m ≤ L2 → 2 ^ (m - 2) ≤ ∏ j ∈ range m, d2 j := by
-                        intro m hm2 hmL
-                        induction m, hm2 using Nat.le_induction with
-                        | base =>
-                          change 2 ^ 0 ≤ _
-                          rw [prod_range_succ, prod_range_one, hd00, hd1j]; norm_num
-                        | succ m hm2 ih =>
-                          have ihm := ih (by omega)
-                          rw [prod_range_succ]
-                          have hd : 2 ≤ d2 m := hrest m (by omega) (by omega)
-                          have hpow : 2 ^ (m + 1 - 2) = 2 ^ (m - 2) * 2 := by
-                            rw [show m + 1 - 2 = m - 2 + 1 by omega, pow_succ]
-                          rw [hpow]; exact Nat.mul_le_mul ihm hd
-                      exact aux L2 (by omega) le_rfl
-                    have hge : 2 ^ (L2 - 2) ≤ T := by
-                      have := Nat.mul_le_mul hp hS2ge
-                      have h := this.trans (le_of_eq heqAA.symm)
-                      omega
-                    rw [show L2 - 2 = T - 5 by omega] at hge
-                    exact absurd hge (not_le_of_gt (two_pow_gt_T_sub5 (by omega)))
-                  · -- S=1: two_trailing
-                    have hS1 : S2 = 1 := by omega
-                    subst S2
-                    set P := ∏ j ∈ range L2, d2 j
-                    set Q := ∏ j ∈ range (L2 - 2), d2 j
-                    have hpform : P = Q * d2 (L2 - 2) * d2 (L2 - 1) := by
-                      dsimp [P, Q]
-                      have h1 := prod_range_succ d2 (L2 - 1)
-                      have h2 := prod_range_succ d2 (L2 - 2)
-                      simp only [show L2 - 1 + 1 = L2 by omega, show L2 - 2 + 1 = L2 - 1 by omega] at h1 h2
-                      rw [h1, h2, mul_assoc]
-                    have hd2ge : 2 ≤ d2 (L2 - 2) := hrest (L2 - 2) (by omega) (by omega)
-                    have he2ge : 2 ≤ d2 (L2 - 1) := hrest (L2 - 1) (by omega) (by omega)
-                    have hpval : P = T * 2 := by dsimp [P]; omega
+              have dpos2 : ∀ i < L2, 0 < d2 i := by
+                intro i hi; have := hfixed2' i hi 0
+                exact Nat.gcd_pos_of_pos_right _ (by omega)
+              by_cases hW2j : L2 = R + 2
+              · by_cases hd1j : d2 1 = 1
+                · by_cases hlatej : ∃ t, 2 ≤ t ∧ t < L2 ∧ d2 t = 1
+                  · obtain ⟨t0, ht02, ht0L, hdt0⟩ := hlatej
                     have htd : d2 (L2 - 2) ∣ (x + 2 + L2 + 2) - 2 := by
                       have h := hfixed2' (L2 - 2) (by omega) 0
                       have : d2 (L2 - 2) ∣ x + 2 + 0 * T + (L2 - 2) + 2 := by
@@ -1824,15 +1758,127 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                       have : d2 (L2 - 1) ∣ x + 2 + 0 * T + (L2 - 1) + 2 := by
                         rw [← h]; exact Nat.gcd_dvd_right _ _
                       convert this using 1 <;> omega
-                    have hval' : P ∣ 2 * (x + 2 + L2 + 2) := by
-                      dsimp [P]; simpa [hs2] using hdvd2s
-                    exact two_trailing (n := x + 2 + L2 + 2) (p := P) (q := Q)
-                      (d := d2 (L2 - 2)) (e := d2 (L2 - 1)) (s := 2)
-                      (by omega) hd2ge he2ge htd hte hpform (by decide) (by decide) hval'
-              · exact False.elim (by
-                  have := hd1j
-                  have := hbL2
+                    by_cases hd22 : d2 2 = 1
+                    · by_cases hmore : ∃ j, 3 ≤ j ∧ j < L2 ∧ d2 j = 1
+                      · exact AAAA_word_false (R := R) (L := L2) (c := c2) (n := x + 2 + L2 + 2)
+                          (d := d2) hW2j (by omega) hc2 hd00 hd1j hd22 hmore dpos2 hbL2
+                          hdvd2s (by omega) htd hte
+                      · exact False.elim (by
+                          -- pure AAA on W2 L=T-3: deferred product/trailing close
+                          have := hmore
+                          have := hbL2
+                          have := heq2s
+                          have := hW2j
+                          sorry)
+                    · have hk3 : 3 ≤ t0 := by
+                        by_contra! h; interval_cases t0 <;> first | omega | exact hd22 hdt0
+                      exact d2ne_word_false (R := R) (L := L2) (c := c2) (n := x + 2 + L2 + 2)
+                        (d := d2) hW2j (by omega) hc2 hd00 hd1j hd22 ⟨t0, hk3, ht0L, hdt0⟩
+                        dpos2 hbL2 hdvd2s (by omega) htd hte
+                  · -- pure AA on L=T-3 W2: same as before
+                    have hlate' : ∀ t, 2 ≤ t → t < L2 → d2 t ≠ 1 := by
+                      intro t ht2 htL hdt; exact hlatej ⟨t, ht2, htL, hdt⟩
+                    have hsub : ({0, 1} : Finset ℕ) ⊆ range L2 := by
+                      intro t ht; simp at ht; rcases ht with rfl | rfl
+                        <;> exact mem_range.mpr (by omega)
+                    have hs2 : (∑ j ∈ range L2, if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 2 := by
+                      have hunion : ({0, 1} : Finset ℕ) ∪ (range L2 \ {0, 1}) = range L2 :=
+                        union_sdiff_of_subset hsub
+                      rw [← hunion, sum_union (disjoint_sdiff)]
+                      have h01 : ∑ j ∈ ({0, 1} : Finset ℕ),
+                          (if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 2 := by
+                        rw [sum_pair (by decide : (0 : ℕ) ≠ 1)]
+                        simp [hd00, hd1j]
+                      have hdiff : ∑ j ∈ range L2 \ {0, 1},
+                          (if d2 j = 1 then (∏ k ∈ range j, d2 k) else 0) = 0 := by
+                        apply sum_eq_zero; intro j hj
+                        have hjL := mem_range.mp (mem_sdiff.mp hj).1
+                        have hne : j ≠ 0 ∧ j ≠ 1 := by
+                          simpa [mem_insert, mem_singleton] using (mem_sdiff.mp hj).2
+                        simp [hlate' j (by omega) hjL]
+                      rw [h01, hdiff, add_zero]
+                    have hrest : ∀ t, 2 ≤ t → t < L2 → 2 ≤ d2 t := by
+                      intro t ht2 htL
+                      have hne := hlate' t ht2 htL
+                      have hpos := dpos2 t htL; omega
+                    have heqAA : T * 2 = (∏ j ∈ range L2, d2 j) * S2 := by simpa [hs2] using heq2s
+                    by_cases hS2ge : 2 ≤ S2
+                    · have hp : 2 ^ (L2 - 2) ≤ ∏ j ∈ range L2, d2 j := by
+                        have aux : ∀ m, 2 ≤ m → m ≤ L2 → 2 ^ (m - 2) ≤ ∏ j ∈ range m, d2 j := by
+                          intro m hm2 hmL
+                          induction m, hm2 using Nat.le_induction with
+                          | base =>
+                            change 2 ^ 0 ≤ _
+                            rw [prod_range_succ, prod_range_one, hd00, hd1j]; norm_num
+                          | succ m hm2 ih =>
+                            have ihm := ih (by omega)
+                            rw [prod_range_succ]
+                            have hd : 2 ≤ d2 m := hrest m (by omega) (by omega)
+                            have hpow : 2 ^ (m + 1 - 2) = 2 ^ (m - 2) * 2 := by
+                              rw [show m + 1 - 2 = m - 2 + 1 by omega, pow_succ]
+                            rw [hpow]; exact Nat.mul_le_mul ihm hd
+                        exact aux L2 (by omega) le_rfl
+                      have hge : 2 ^ (L2 - 2) ≤ T := by
+                        have := Nat.mul_le_mul hp hS2ge
+                        have h := this.trans (le_of_eq heqAA.symm)
+                        omega
+                      rw [show L2 - 2 = T - 5 by omega] at hge
+                      exact absurd hge (not_le_of_gt (two_pow_gt_T_sub5 (by omega)))
+                    · have hS1 : S2 = 1 := by omega
+                      subst S2
+                      set P := ∏ j ∈ range L2, d2 j
+                      set Q := ∏ j ∈ range (L2 - 2), d2 j
+                      have hpform : P = Q * d2 (L2 - 2) * d2 (L2 - 1) := by
+                        dsimp [P, Q]
+                        have h1 := prod_range_succ d2 (L2 - 1)
+                        have h2 := prod_range_succ d2 (L2 - 2)
+                        simp only [show L2 - 1 + 1 = L2 by omega, show L2 - 2 + 1 = L2 - 1 by omega] at h1 h2
+                        rw [h1, h2, mul_assoc]
+                      have hd2ge : 2 ≤ d2 (L2 - 2) := hrest (L2 - 2) (by omega) (by omega)
+                      have he2ge : 2 ≤ d2 (L2 - 1) := hrest (L2 - 1) (by omega) (by omega)
+                      have htd : d2 (L2 - 2) ∣ (x + 2 + L2 + 2) - 2 := by
+                        have h := hfixed2' (L2 - 2) (by omega) 0
+                        have : d2 (L2 - 2) ∣ x + 2 + 0 * T + (L2 - 2) + 2 := by
+                          rw [← h]; exact Nat.gcd_dvd_right _ _
+                        convert this using 1 <;> omega
+                      have hte : d2 (L2 - 1) ∣ (x + 2 + L2 + 2) - 1 := by
+                        have h := hfixed2' (L2 - 1) (by omega) 0
+                        have : d2 (L2 - 1) ∣ x + 2 + 0 * T + (L2 - 1) + 2 := by
+                          rw [← h]; exact Nat.gcd_dvd_right _ _
+                        convert this using 1 <;> omega
+                      have hval' : P ∣ 2 * (x + 2 + L2 + 2) := by
+                        dsimp [P]; simpa [hs2] using hdvd2s
+                      exact two_trailing (n := x + 2 + L2 + 2) (p := P) (q := Q)
+                        (d := d2 (L2 - 2)) (e := d2 (L2 - 1)) (s := 2)
+                        (by omega) hd2ge he2ge htd hte hpform (by decide) (by decide) hval'
+                · -- d1 ≠ 1 on W2: W2_d1_ne_j3 / add02
+                  obtain ⟨_i0, j, hij, hjL, _hdi, hdj⟩ :=
+                    (A262922.sequence_reset_spacing
+                      (R := R) (u := u) (q := x + 2) (T := T) (L := L2)
+                      (c := c2) (S := S2) (D := T)
+                      (by omega) hT hc2 hS2pos hT d2
+                      hstart2 hfixed2' hreset2').2
+                  have hj2 : 2 ≤ j := by
+                    by_contra! h; interval_cases j
+                    · omega
+                    · exact hd1j hdj
+                  by_cases hj3 : 3 ≤ j
+                  · exact W2_d1_ne_j3 (R := R) (L := L2) (c := c2) (j := j) (d := d2)
+                      hW2j hc2 hd00 hd1j hj3 hjL hdj (fun i hi => dpos2 i (by omega)) hbL2
+                  · have hj2e : j = 2 := by omega
+                    subst j
+                    exact False.elim (by
+                      have := hdj
+                      have := hbL2
+                      have := heq2s
+                      have := hW2j
+                      sorry)
+              · -- W≥3 on L=T-3
+                exact False.elim (by
+                  have := hW2j
                   have := hLge
+                  have := hbL2
+                  have := heq2s
                   sorry)
         · have hleave := leave_flat hu (by omega) (by omega) tail hx1_flat hrun
           have hLs := leave_spacing (R := R) (u := u) (T := T) (N := N)
