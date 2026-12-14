@@ -2038,14 +2038,13 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                         have htd : d 4 ∣ (x + 1 + L + 2) - 2 := by
                           have hL2 : d (L - 2) = d 4 := by rw [hL6]
                           have h := hfixed' (L - 2) (by omega) 0
-                          have hdvd' : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
+                          have hdvd' : d (L - 2) ∣ x + 1 + 0 * 8 + (L - 2) + 2 := by
                             rw [← h]; exact Nat.gcd_dvd_right _ _
-                          -- after subst T=8, still use omega on indices
                           rw [← hL2]; convert hdvd' using 1 <;> omega
                         have ht3' : d 3 ∣ (x + 1 + L + 2) - 3 := by
                           have hL3 : d (L - 3) = d 3 := by rw [hL6]
                           have h := hfixed' (L - 3) (by omega) 0
-                          have hdvd' : d (L - 3) ∣ x + 1 + 0 * T + (L - 3) + 2 := by
+                          have hdvd' : d (L - 3) ∣ x + 1 + 0 * 8 + (L - 3) + 2 := by
                             rw [← h]; exact Nat.gcd_dvd_right _ _
                           rw [← hL3]; convert hdvd' using 1 <;> omega
                         exact T8_AAA_S1_false (n := x + 1 + L + 2) (d3 := d 3) (d4 := d 4)
@@ -2364,12 +2363,12 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                           obtain ⟨k, hk⟩ := h24; refine ⟨k, ?_⟩; omega
                         have htd : d 4 ∣ (x + 1 + L + 2) - 2 := by
                           have h := hfixed' (L - 2) (by omega) 0
-                          have : d (L - 2) ∣ x + 1 + 0 * T + (L - 2) + 2 := by
+                          have : d (L - 2) ∣ x + 1 + 0 * 8 + (L - 2) + 2 := by
                             rw [← h]; exact Nat.gcd_dvd_right _ _
                           convert this using 1 <;> omega
                         have ht3' : d 3 ∣ (x + 1 + L + 2) - 3 := by
                           have h := hfixed' (L - 3) (by omega) 0
-                          have : d (L - 3) ∣ x + 1 + 0 * T + (L - 3) + 2 := by
+                          have : d (L - 3) ∣ x + 1 + 0 * 8 + (L - 3) + 2 := by
                             rw [← h]; exact Nat.gcd_dvd_right _ _
                           convert this using 1 <;> omega
                         exact T8_AAA_S1_false (n := x + 1 + L + 2) (d3 := d 3) (d4 := d 4)
@@ -2392,7 +2391,7 @@ theorem OMA.solution : OMA.R_oeis_a262922_R2_H2_R2_H1_R1.H3 := by
                       norm_num at this
                     · exact absurd hge (not_le_of_gt (two_pow_gt_T6 hT))
                 · -- Not pure AAA under W≥3
-                  push Not at hAAA
+                  push_neg at hAAA
                   by_cases hd2 : d 2 = 1
                   · have hex3 : ∃ j, 3 ≤ j ∧ j < L ∧ d j = 1 := hAAA hd2
                     exact False.elim (by
