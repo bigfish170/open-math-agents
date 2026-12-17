@@ -227,6 +227,7 @@ rank_merger_queue() {
         303026:f412cb3d052de40e49c3b9cd522905ad80cfea39:49924331169:1) P=0 ;;
         303791:59829552dd2347d8d148c5efdcf41c0778c93b4e:49912984472:1) P=0 ;;
         304022:f09caec7f248ecdbc968aaf06318c62777531acc:49945165493:1) P=0 ;;
+        305360:9b02f3d9b587e9bd02d1975c7895faaeb2d146dc:49974456829:1) P=0 ;;
       esac
     fi
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$P" "$N" "$ID" "$SHA" "$ATT" "$URL" "$UPD" "$CONC" "$TITLE" "${MODE:-}" >> next.tsv || return 1
