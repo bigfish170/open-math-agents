@@ -28,4 +28,3 @@ theorem OMA.solution :
   obtain ⟨p, hp, hdiv, hnot⟩ :=
     Erdos373Mid.sieve_fails_upto_442 ⟨n, Nat.lt_succ_of_le h442⟩ hn
   exact hnot (hsieve p.val hp hdiv)
--- nudge3
